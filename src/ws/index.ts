@@ -131,7 +131,10 @@ export function attachRealtime(httpServer: HttpServer) {
           const participants = callParticipants.get(conversationId);
           participants?.delete(userId);
           io.to("conversation:" + conversationId).emit("call:participant-left", { conversationId, userId });
-          if (!participants || participants.size === 0) callParticipants.delete(conversationId);
+          if (!participants || participants.size === 0) {
+            callParticipants.delete(conversationId);
+            io.to("conversation:" + conversationId).emit("call:ended", { conversationId });
+          }
           return;
         }
         if ((signal.type === "offer" || signal.type === "answer") && (!signal.description || typeof signal.description !== "object")) return;
@@ -157,7 +160,10 @@ export function attachRealtime(httpServer: HttpServer) {
       for (const [conversationId, participants] of callParticipants) {
         if (participants.delete(profile.id)) {
           io.to("conversation:" + conversationId).emit("call:participant-left", { conversationId, userId: profile.id });
-          if (participants.size === 0) callParticipants.delete(conversationId);
+          if (participants.size === 0) {
+            callParticipants.delete(conversationId);
+            io.to("conversation:" + conversationId).emit("call:ended", { conversationId });
+          }
         }
       }
       const current = activeUsers.get(profile.id);

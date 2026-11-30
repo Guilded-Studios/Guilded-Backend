@@ -100,6 +100,31 @@ export function attachRealtime(httpServer: HttpServer) {
       if (typeof conversationId === "string" && conversationId.length <= 128) void socket.leave("conversation:" + conversationId);
     });
 
+    socket.on("call:signal", async (payload: unknown) => {
+      if (!payload || typeof payload !== "object") return;
+      const data = payload as { conversationId?: unknown; signal?: unknown };
+      const conversationId = data.conversationId;
+      if (typeof conversationId !== "string" || conversationId.length > 128 || !data.signal || typeof data.signal !== "object") return;
+      const signal = data.signal as Record<string, unknown>;
+      const allowed = new Set(["invite", "accept", "reject", "hangup", "offer", "answer", "ice"]);
+      if (typeof signal.type !== "string" || !allowed.has(signal.type)) return;
+      try {
+        const members = await prisma.conversationMember.findMany({
+          where: { conversationId },
+          select: { userId: true }
+        });
+        if (members.length !== 2 || !members.some(member => member.userId === socket.data.userId)) return;
+        if (signal.type === "invite" && signal.mode !== "voice" && signal.mode !== "video") return;
+        if ((signal.type === "offer" || signal.type === "answer") && (!signal.description || typeof signal.description !== "object")) return;
+        if (signal.type === "ice" && (!signal.candidate || typeof signal.candidate !== "object")) return;
+        socket.to("conversation:" + conversationId).emit("call:signal", {
+          conversationId,
+          fromUserId: socket.data.userId,
+          signal
+        });
+      } catch { /* Ignore invalid or inaccessible call signaling. */ }
+    });
+
     socket.on("system:ping", (callback?: (payload: { timestamp: string }) => void) => {
       if (typeof callback === "function") callback({ timestamp: new Date().toISOString() });
     });

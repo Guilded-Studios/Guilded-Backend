@@ -154,6 +154,12 @@ export function attachRealtime(httpServer: HttpServer) {
       if (typeof callback === "function") callback({ timestamp: new Date().toISOString() });
     });
     socket.on("disconnect", () => {
+      for (const [conversationId, participants] of callParticipants) {
+        if (participants.delete(profile.id)) {
+          io.to("conversation:" + conversationId).emit("call:participant-left", { conversationId, userId: profile.id });
+          if (participants.size === 0) callParticipants.delete(conversationId);
+        }
+      }
       const current = activeUsers.get(profile.id);
       if (!current) return;
       current.sockets.delete(socket.id);

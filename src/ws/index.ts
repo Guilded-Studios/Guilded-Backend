@@ -28,6 +28,7 @@ export function attachRealtime(httpServer: HttpServer) {
   });
   setRealtimeServer(io);
   const activeUsers = new Map<string, { id: string; username: string; tag: string; displayName: string | null; status: 'ONLINE' | 'IDLE' | 'DND' | 'OFFLINE'; sockets: Set<string> }>();
+  const callParticipants = new Map<string, Set<string>>();
   io.on("connection", async (socket) => {
     const profile = await prisma.user.findUnique({
       where: { id: socket.data.userId },
@@ -102,24 +103,48 @@ export function attachRealtime(httpServer: HttpServer) {
 
     socket.on("call:signal", async (payload: unknown) => {
       if (!payload || typeof payload !== "object") return;
-      const data = payload as { conversationId?: unknown; signal?: unknown };
+      const data = payload as { conversationId?: unknown; signal?: unknown; toUserId?: unknown };
       const conversationId = data.conversationId;
       if (typeof conversationId !== "string" || conversationId.length > 128 || !data.signal || typeof data.signal !== "object") return;
       const signal = data.signal as Record<string, unknown>;
-      const allowed = new Set(["invite", "accept", "reject", "hangup", "offer", "answer", "ice"]);
+      const allowed = new Set(["invite", "accept", "reject", "hangup", "leave", "offer", "answer", "ice"]);
       if (typeof signal.type !== "string" || !allowed.has(signal.type)) return;
       try {
-        const members = await prisma.conversationMember.findMany({
-          where: { conversationId },
-          select: { userId: true }
-        });
-        if (members.length !== 2 || !members.some(member => member.userId === socket.data.userId)) return;
-        if (signal.type === "invite" && signal.mode !== "voice" && signal.mode !== "video") return;
+        const members = await prisma.conversationMember.findMany({ where: { conversationId }, select: { userId: true } });
+        const memberIds = new Set(members.map(member => member.userId));
+        const userId = socket.data.userId as string;
+        if (members.length < 2 || !memberIds.has(userId)) return;
+        if (signal.type === "invite") {
+          if (signal.mode !== "voice" && signal.mode !== "video") return;
+          let participants = callParticipants.get(conversationId);
+          if (!participants) { participants = new Set<string>(); callParticipants.set(conversationId, participants); }
+          participants.add(userId);
+        }
+        if (signal.type === "accept") {
+          let participants = callParticipants.get(conversationId);
+          if (!participants) { participants = new Set<string>(); callParticipants.set(conversationId, participants); }
+          participants.add(userId);
+          socket.emit("call:participants", { conversationId, userIds: Array.from(participants).filter(id => id !== userId) });
+          io.to("conversation:" + conversationId).emit("call:participant-joined", { conversationId, userId });
+        }
+        if (signal.type === "leave" || signal.type === "hangup") {
+          const participants = callParticipants.get(conversationId);
+          participants?.delete(userId);
+          io.to("conversation:" + conversationId).emit("call:participant-left", { conversationId, userId });
+          if (!participants || participants.size === 0) callParticipants.delete(conversationId);
+          return;
+        }
         if ((signal.type === "offer" || signal.type === "answer") && (!signal.description || typeof signal.description !== "object")) return;
         if (signal.type === "ice" && (!signal.candidate || typeof signal.candidate !== "object")) return;
+        if (signal.type === "offer" || signal.type === "answer" || signal.type === "ice") {
+          if (typeof data.toUserId !== "string" || !memberIds.has(data.toUserId) || data.toUserId === userId) return;
+          const participants = callParticipants.get(conversationId);
+          if (!participants?.has(userId) || !participants.has(data.toUserId)) return;
+        }
         socket.to("conversation:" + conversationId).emit("call:signal", {
           conversationId,
-          fromUserId: socket.data.userId,
+          fromUserId: userId,
+          toUserId: typeof data.toUserId === "string" ? data.toUserId : null,
           signal
         });
       } catch { /* Ignore invalid or inaccessible call signaling. */ }

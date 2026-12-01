@@ -1,10 +1,10 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { Router, type Response } from "express";
+import { Router, type Response, type Router as ExpressRouter } from "express";
 import { env, allowedOrigins } from "../../config/env.js";
 import { prisma } from "../../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
 
-export const githubConnectionsRouter = Router();
+export const githubConnectionsRouter: ExpressRouter = Router();
 githubConnectionsRouter.use(requireAuth);
 const stateCookie = "guilded_github_oauth_state";
 const cookieOptions = { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "lax" as const, path: "/api/v1/connections/github", maxAge: 10 * 60 * 1000 };

@@ -8,7 +8,7 @@ import { authRouter } from "./routes/auth.js";
 import { usersRouter } from "./routes/users.js";
 import { serversRouter } from "./routes/servers.js";
 import { messagesRouter } from "./routes/messages.js";
-import { featuresRouter } from "./routes/features.js";
+import { featuresRouter } from "./routes/features.js";\nimport { githubConnectionsRouter } from "./routes/github-connections.js";
 export const app: Express = express();
 app.disable("x-powered-by");
 app.use(helmet());
@@ -34,7 +34,7 @@ app.get("/api/v1/health", (_request, response) => {
 app.use("/api/v1/auth/register", authLimiter);
 app.use("/api/v1/auth/login", authLimiter);
 app.use("/api/v1/auth", authRouter);
-app.use("/api/v1/users", usersRouter);
+app.use("/api/v1/users", usersRouter);\napp.use("/api/v1/connections/github", githubConnectionsRouter);
 app.use("/api/v1/servers", serversRouter);
 app.use("/api/v1/channels", messagesRouter);
 app.use("/api/v1", featuresRouter);

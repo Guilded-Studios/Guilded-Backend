@@ -8,7 +8,7 @@ const envSchema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   DATABASE_URL: z.string().url(),
   SUPABASE_URL: z.string().url(),
-  SUPABASE_ANON_KEY: z.string().min(1)
+  SUPABASE_ANON_KEY: z.string().min(1),\n  GITHUB_CLIENT_ID: z.string().min(1).optional(),\n  GITHUB_CLIENT_SECRET: z.string().min(1).optional(),\n  GITHUB_REDIRECT_URI: z.string().url().optional()
 });
 const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {

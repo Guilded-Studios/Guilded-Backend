@@ -71,7 +71,7 @@ githubConnectionsRouter.get("/callback", async (request, response, next) => {
       create: { userId: request.auth!.userId, githubId: String(profile.id), login: profile.login, avatarUrl: profile.avatar_url ?? null, profileUrl: profile.html_url },
       update: { githubId: String(profile.id), login: profile.login, avatarUrl: profile.avatar_url ?? null, profileUrl: profile.html_url, linkedAt: new Date() }
     });
-    const redirect = new URL(allowedOrigins[0] || "http://localhost:5173");
+    const redirect = new URL(env.GITHUB_FRONTEND_URL || allowedOrigins[0] || "http://localhost:5173");
     redirect.searchParams.set("github", "connected");
     response.redirect(303, redirect.toString());
   } catch (error) { next(error); }

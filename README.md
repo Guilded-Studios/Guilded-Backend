@@ -139,7 +139,7 @@ To configure it:
 1. Create a GitHub OAuth App in GitHub Developer settings.
 2. Set its callback URL to `https://YOUR_BACKEND_HOST/api/v1/connections/github/callback` (the value must exactly match `GITHUB_REDIRECT_URI`).
 3. Add `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and `GITHUB_REDIRECT_URI` to the backend environment, such as Render's environment settings. Never add the client secret to the frontend or commit it.
-4. Ensure `CLIENT_ORIGINS` includes the Guilded frontend origin. The first configured origin is used as the post-connection redirect.
+4. Ensure `CLIENT_ORIGINS` includes the Guilded frontend origin, and set `GITHUB_FRONTEND_URL` to the frontend's full app URL (including its GitHub Pages project path, if any) so the return link opens Guilded correctly.
 5. Deploy the backend and apply the new Prisma migration with the normal database migration workflow.
 
 A connected account can be checked at `GET /api/v1/connections/github` and disconnected with `DELETE /api/v1/connections/github`. Starting the OAuth flow uses `GET /api/v1/connections/github/connect`; it returns the GitHub authorization URL.

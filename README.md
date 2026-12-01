@@ -129,3 +129,17 @@ Each operator uses their own database. The backend connects to PostgreSQL server
 ## License
 
 Guilded Backend is licensed under GNU GPL v3.0. See LICENSE. The license does not grant rights to Guilded Studios trademarks, branding, hosted services, private databases, or separately maintained proprietary components.
+
+## GitHub account connections
+
+Guilded supports linking a member's GitHub profile from **User Settings → Connections**. The OAuth flow requests only `read:user`, validates a one-time state cookie, and saves the public GitHub account ID, login, avatar URL, and profile URL. The OAuth access token is used to fetch the profile and is not persisted.
+
+To configure it:
+
+1. Create a GitHub OAuth App in GitHub Developer settings.
+2. Set its callback URL to `https://YOUR_BACKEND_HOST/api/v1/connections/github/callback` (the value must exactly match `GITHUB_REDIRECT_URI`).
+3. Add `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and `GITHUB_REDIRECT_URI` to the backend environment, such as Render's environment settings. Never add the client secret to the frontend or commit it.
+4. Ensure `CLIENT_ORIGINS` includes the Guilded frontend origin. The first configured origin is used as the post-connection redirect.
+5. Deploy the backend and apply the new Prisma migration with the normal database migration workflow.
+
+A connected account can be checked at `GET /api/v1/connections/github` and disconnected with `DELETE /api/v1/connections/github`. Starting the OAuth flow uses `GET /api/v1/connections/github/connect`; it returns the GitHub authorization URL.

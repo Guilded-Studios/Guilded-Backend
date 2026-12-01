@@ -48,7 +48,7 @@ model User {
   supabaseId   String?        @unique
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
-  sessions     Session[]
+  githubConnection GithubConnection?\n  sessions     Session[]
   ownedServers Server[]       @relation("ServerOwner")
   memberships  ServerMember[]
   messages     Message[]
@@ -311,4 +311,15 @@ model MessageReaction {
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
   @@unique([messageId, userId, emoji])
   @@index([channelId])
+}
+
+model GithubConnection {
+  id String @id @default(cuid())
+  userId String @unique
+  githubId String @unique
+  login String
+  avatarUrl String? @db.VarChar(2048)
+  profileUrl String @db.VarChar(2048)
+  linkedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

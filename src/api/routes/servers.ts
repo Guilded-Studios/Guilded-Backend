@@ -110,10 +110,10 @@ serversRouter.get("/:serverId/members", async (request, response, next) => {
         roleId: true,
         joinedAt: true,
         customRole: { select: { id: true, name: true, color: true } },
-        user: { select: { id: true, username: true, tag: true, displayName: true, bio: true, pronouns: true, customStatus: true, avatarUrl: true, bannerUrl: true, createdAt: true, isStaff: true, isEarlySupporter: true, email: true } }
+        user: { select: { id: true, username: true, tag: true, displayName: true, bio: true, pronouns: true, customStatus: true, avatarUrl: true, bannerUrl: true, createdAt: true, isStaff: true, isEarlySupporter: true, email: true, githubConnection: { select: { login: true, avatarUrl: true, profileUrl: true, showOnProfile: true } } }
       }
     });
-    response.json({ members: members.map(member => { const { email, ...publicUser } = member.user; return { ...member, user: { ...publicUser, isFounder: member.user.id === process.env.GUILDED_OWNER_USER_ID || member.user.email.toLowerCase() === process.env.GUILDED_OWNER_EMAIL?.toLowerCase() } }; }) });
+    response.json({ members: members.map(member => { const { email, githubConnection, ...publicUser } = member.user; return { ...member, user: { ...publicUser, connections: githubConnection?.showOnProfile ? [{ provider: "GitHub", username: githubConnection.login, avatarUrl: githubConnection.avatarUrl, profileUrl: githubConnection.profileUrl }] : [], isFounder: member.user.id === process.env.GUILDED_OWNER_USER_ID || member.user.email.toLowerCase() === process.env.GUILDED_OWNER_EMAIL?.toLowerCase() } }; }) });
   } catch (error) { next(error); }
 });
 

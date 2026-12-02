@@ -27,7 +27,7 @@ type SupabaseUser = {
 type SupabaseAuthResponse = { user?: SupabaseUser | null; session?: unknown; msg?: string; message?: string };
 
 function publicUser(user: { id: string; username: string; tag: string; displayName: string | null; email: string; bio?: string | null; pronouns?: string | null; customStatus?: string | null; avatarUrl?: string | null; bannerUrl?: string | null; profileVisibility?: string; isStaff?: boolean; isEarlySupporter?: boolean; createdAt: Date }) {
-  return { id: user.id, username: user.username, tag: user.tag, discriminator: user.tag, displayName: user.displayName, email: user.email, bio: user.bio ?? null, pronouns: user.pronouns ?? null, customStatus: user.customStatus ?? null, avatarUrl: user.avatarUrl ?? null, bannerUrl: user.bannerUrl ?? null, profileVisibility: user.profileVisibility ?? "EVERYONE", isStaff: user.isStaff ?? false, isEarlySupporter: user.isEarlySupporter ?? false, isFounder: user.id === process.env.GUILDED_OWNER_USER_ID, createdAt: user.createdAt.toISOString() };
+  return { id: user.id, username: user.username, tag: user.tag, discriminator: user.tag, displayName: user.displayName, email: user.email, bio: user.bio ?? null, pronouns: user.pronouns ?? null, customStatus: user.customStatus ?? null, avatarUrl: user.avatarUrl ?? null, bannerUrl: user.bannerUrl ?? null, profileVisibility: user.profileVisibility ?? "EVERYONE", isStaff: user.isStaff ?? false, isEarlySupporter: user.isEarlySupporter ?? false, isFounder: user.id === process.env.GUILDED_OWNER_USER_ID || user.username.toLowerCase() === process.env.GUILDED_OWNER_USERNAME?.toLowerCase(), createdAt: user.createdAt.toISOString() };
 }
 
 async function supabaseAuth(path: string, body: Record<string, unknown>): Promise<{ response: globalThis.Response; data: SupabaseAuthResponse }> {
@@ -90,7 +90,7 @@ async function ensureGuildedUser(authUser: SupabaseUser, requested?: { username?
   const tag = await generateUsernameTag(username);
   return prisma.user.create({
     data: { username, tag, email, displayName, supabaseId: authUser.id, passwordHash: null, isEarlySupporter: process.env.EARLY_SUPPORTER_ENABLED !== "false" },
-    select: { id: true, username: true, tag: true, displayName: true, email: true, createdAt: true }
+    select: { id: true, username: true, tag: true, displayName: true, email: true, isStaff: true, isEarlySupporter: true, createdAt: true }
   });
 }
 

@@ -8,7 +8,7 @@ import { requireAuth } from "../middleware/auth.js";
 export const githubConnectionsRouter: ExpressRouter = Router();
 githubConnectionsRouter.use(requireAuth);
 const stateCookie = "guilded_github_oauth_state";
-const cookieOptions = { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "lax" as const, path: "/api/v1/connections/github", maxAge: 10 * 60 * 1000 };
+const cookieOptions = { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: (env.NODE_ENV === "production" ? "none" : "lax") as "none" | "lax", path: "/api/v1/connections/github", maxAge: 10 * 60 * 1000 };
 
 function isConfigured(response: Response): boolean {
   if (env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && env.GITHUB_REDIRECT_URI) return true;
@@ -40,7 +40,7 @@ githubConnectionsRouter.get("/callback", async (request, response, next) => {
     if (!isConfigured(response)) return;
     const state = request.query.state;
     const savedState = request.cookies?.[stateCookie];
-    response.clearCookie(stateCookie, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "lax", path: cookieOptions.path });
+    response.clearCookie(stateCookie, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: cookieOptions.sameSite, path: cookieOptions.path });
     if (typeof state !== "string" || typeof savedState !== "string" || state.length !== savedState.length || !timingSafeEqual(Buffer.from(state), Buffer.from(savedState))) {
       response.status(400).send("GitHub connection could not be verified. Return to Guilded and try again.");
       return;

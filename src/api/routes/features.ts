@@ -418,7 +418,7 @@ featuresRouter.post("/servers/:serverId/moderation", async (req, res, next) => {
       : await (async () => { const identity = /^([a-z0-9_]{3,32})#([0-9]{4})$/i.exec(body.data.username!); return identity ? prisma.user.findUnique({ where: { username_tag: { username: identity[1]!.toLowerCase(), tag: identity[2]! } }, select: { id: true } }) : null; })();
     if (!targetUser || targetUser.id === req.auth!.userId) return res.status(404).json({ error: { message: "Target user not found" } });
     const target = await memberOf(req.params.serverId, targetUser.id);
-    if (target?.role === "OWNER") return res.status(403).json({ error: { message: "The server owner cannot be moderated" } });
+    if (target?.role === "OWNER" && !await isGlobalStaff(req.auth!.userId)) return res.status(403).json({ error: { message: "The server owner cannot be moderated" } });
     if (body.data.action !== "UNBAN" && !target) return res.status(404).json({ error: { message: "Member not found" } });
     if (body.data.action === "KICK" || body.data.action === "BAN") {
       if (target) await prisma.serverMember.delete({ where: { id: target.id } });

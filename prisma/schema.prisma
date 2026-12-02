@@ -324,5 +324,6 @@ model GithubConnection {
   avatarUrl String? @db.VarChar(2048)
   profileUrl String @db.VarChar(2048)
   linkedAt DateTime @default(now())
+  showOnProfile Boolean @default(false)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

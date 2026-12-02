@@ -65,10 +65,10 @@ usersRouter.patch("/admin/badges/:userId", async (request, response, next) => {
     if (!actor || !isOwner(actor.id, actor.email)) return response.status(403).json({ error: { message: "Only the Guilded owner can manage badges." } });
     const body = z.object({ staff: z.boolean().optional(), earlySupporter: z.boolean().optional() }).strict().refine(v => Object.keys(v).length > 0).safeParse(request.body);
     if (!body.success) return response.status(400).json({ error: { message: "Choose a badge update." } });
-    const target = await prisma.user.findUnique({ where: { id: request.params.userId }, select: { id: true, username: true } });
+    const target = await prisma.user.findUnique({ where: { id: request.params.userId }, select: { id: true, email: true } });
     if (!target) return response.status(404).json({ error: { message: "User not found." } });
     const updated = await prisma.user.update({ where: { id: target.id }, data: { ...(body.data.staff !== undefined ? { isStaff: body.data.staff } : {}), ...(body.data.earlySupporter !== undefined ? { isEarlySupporter: body.data.earlySupporter } : {}) }, select: { id: true, isStaff: true, isEarlySupporter: true } });
-    response.json({ user: { ...updated, isFounder: isOwner(updated.id, null) } });
+    response.json({ user: { ...updated, isFounder: isOwner(updated.id, target.email) } });
   } catch (error) { next(error); }
 });
 

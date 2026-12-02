@@ -1,4 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 import { Router, type Response, type Router as ExpressRouter } from "express";
 import { env, allowedOrigins } from "../../config/env.js";
 import { prisma } from "../../lib/prisma.js";
@@ -17,7 +18,7 @@ function isConfigured(response: Response): boolean {
 
 githubConnectionsRouter.get("/", async (request, response, next) => {
   try {
-    const connection = await prisma.githubConnection.findUnique({ where: { userId: request.auth!.userId }, select: { login: true, avatarUrl: true, profileUrl: true, linkedAt: true } });
+    const connection = await prisma.githubConnection.findUnique({ where: { userId: request.auth!.userId }, select: { login: true, avatarUrl: true, profileUrl: true, linkedAt: true, showOnProfile: true } });
     response.json({ connected: Boolean(connection), connection: connection ? { ...connection, linkedAt: connection.linkedAt.toISOString() } : null });
   } catch (error) { next(error); }
 });
@@ -74,6 +75,25 @@ githubConnectionsRouter.get("/callback", async (request, response, next) => {
     const redirect = new URL(env.GITHUB_FRONTEND_URL || allowedOrigins[0] || "http://localhost:5173");
     redirect.searchParams.set("github", "connected");
     response.redirect(303, redirect.toString());
+  } catch (error) { next(error); }
+});
+
+githubConnectionsRouter.patch("/", async (request, response, next) => {
+  try {
+    const parsed = z.object({ showOnProfile: z.boolean() }).strict().safeParse(request.body);
+    if (!parsed.success) {
+      response.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Choose whether to show GitHub on your profile." } });
+      return;
+    }
+    const connection = await prisma.githubConnection.updateMany({
+      where: { userId: request.auth!.userId },
+      data: { showOnProfile: parsed.data.showOnProfile }
+    });
+    if (!connection.count) {
+      response.status(404).json({ error: { code: "GITHUB_NOT_CONNECTED", message: "Connect GitHub first." } });
+      return;
+    }
+    response.json({ showOnProfile: parsed.data.showOnProfile });
   } catch (error) { next(error); }
 });
 

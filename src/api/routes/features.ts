@@ -12,6 +12,7 @@ const elevated = (role?: string | null) => role === "OWNER" || role === "ADMIN";
 async function audit(serverId: string, actorId: string, action: string, targetId?: string, details?: unknown) {
   await prisma.auditLog.create({ data: { serverId, actorId, action, targetId, ...(details === undefined ? {} : { details: details as never }) } });
 }
+async function isGlobalStaff(userId: string) { const user = await prisma.user.findUnique({ where: { id: userId }, select: { isStaff: true } }); return user?.isStaff === true; }
 async function can(serverId: string, userId: string, permission: string) {
   const member = await memberOf(serverId, userId);
   if (!member) return false;
@@ -384,7 +385,7 @@ featuresRouter.get("/servers/:serverId/audit-log", async (req, res, next) => {
 });
 featuresRouter.get("/servers/:serverId/bans", async (req, res, next) => {
   try {
-    if (!await can(req.params.serverId, req.auth!.userId, "MODERATE_MEMBERS")) {
+    if (!await isGlobalStaff(req.auth!.userId) && !await can(req.params.serverId, req.auth!.userId, "MODERATE_MEMBERS")) {
       return res.status(403).json({ error: { message: "You cannot view server bans" } });
     }
     const records = await prisma.moderationRecord.findMany({
@@ -409,7 +410,7 @@ featuresRouter.get("/servers/:serverId/bans", async (req, res, next) => {
 
 featuresRouter.post("/servers/:serverId/moderation", async (req, res, next) => {
   try {
-    if (!await can(req.params.serverId, req.auth!.userId, "MODERATE_MEMBERS")) return res.status(403).json({ error: { message: "You cannot moderate members" } });
+    if (!await isGlobalStaff(req.auth!.userId) && !await can(req.params.serverId, req.auth!.userId, "MODERATE_MEMBERS")) return res.status(403).json({ error: { message: "You cannot moderate members" } });
     const body = z.object({ userId: id.optional(), username: z.string().trim().min(8).max(37).optional(), action: z.enum(["WARN", "KICK", "BAN", "UNBAN", "TIMEOUT"]), reason: z.string().max(500).optional(), expiresAt: z.string().datetime().optional() }).strict().refine(v => Boolean(v.userId || v.username)).safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: { message: "Invalid moderation action" } });
     const targetUser = body.data.userId

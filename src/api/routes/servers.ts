@@ -110,10 +110,10 @@ serversRouter.get("/:serverId/members", async (request, response, next) => {
         roleId: true,
         joinedAt: true,
         customRole: { select: { id: true, name: true, color: true } },
-        user: { select: { id: true, username: true, tag: true, displayName: true, bio: true, pronouns: true, customStatus: true, avatarUrl: true, bannerUrl: true } }
+        user: { select: { id: true, username: true, tag: true, displayName: true, bio: true, pronouns: true, customStatus: true, avatarUrl: true, bannerUrl: true, createdAt: true, isStaff: true, isEarlySupporter: true } }
       }
     });
-    response.json({ members });
+    response.json({ members: members.map(member => ({ ...member, user: { ...member.user, isFounder: member.user.id === process.env.GUILDED_OWNER_USER_ID } })) });
   } catch (error) { next(error); }
 });
 

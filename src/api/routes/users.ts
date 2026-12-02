@@ -7,8 +7,8 @@ import { requireAuth } from "../middleware/auth.js";
 export const usersRouter: ExpressRouter = Router();
 usersRouter.use(requireAuth);
 const ownerUserId = process.env.GUILDED_OWNER_USER_ID;
-const ownerUsername = process.env.GUILDED_OWNER_USERNAME?.toLowerCase();
-const isOwner = (userId: string, username?: string | null) => Boolean((ownerUserId && userId === ownerUserId) || (ownerUsername && username?.toLowerCase() === ownerUsername));
+const ownerEmail = process.env.GUILDED_OWNER_EMAIL?.toLowerCase();
+const isOwner = (userId: string, email?: string | null) => Boolean((ownerUserId && userId === ownerUserId) || (ownerEmail && email?.toLowerCase() === ownerEmail));
 
 const profileSelect = {
   id: true, username: true, tag: true, displayName: true, email: true,
@@ -23,7 +23,7 @@ usersRouter.get("/me", async (request, response, next) => {
       response.status(404).json({ error: { code: "USER_NOT_FOUND", message: "Account not found" } });
       return;
     }
-    response.json({ user: { ...user, isFounder: isOwner(user.id, user.username), createdAt: user.createdAt.toISOString() } });
+    response.json({ user: { ...user, isFounder: isOwner(user.id, user.email), createdAt: user.createdAt.toISOString() } });
   } catch (error) { next(error); }
 });
 
@@ -61,14 +61,14 @@ usersRouter.delete("/me/sessions/:sessionId", async (request, response, next) =>
 
 usersRouter.patch("/admin/badges/:userId", async (request, response, next) => {
   try {
-    const actor = await prisma.user.findUnique({ where: { id: request.auth!.userId }, select: { id: true, username: true } });
-    if (!actor || !isOwner(actor.id, actor.username)) return response.status(403).json({ error: { message: "Only the Guilded owner can manage badges." } });
+    const actor = await prisma.user.findUnique({ where: { id: request.auth!.userId }, select: { id: true, email: true } });
+    if (!actor || !isOwner(actor.id, actor.email)) return response.status(403).json({ error: { message: "Only the Guilded owner can manage badges." } });
     const body = z.object({ staff: z.boolean().optional(), earlySupporter: z.boolean().optional() }).strict().refine(v => Object.keys(v).length > 0).safeParse(request.body);
     if (!body.success) return response.status(400).json({ error: { message: "Choose a badge update." } });
     const target = await prisma.user.findUnique({ where: { id: request.params.userId }, select: { id: true, username: true } });
     if (!target) return response.status(404).json({ error: { message: "User not found." } });
     const updated = await prisma.user.update({ where: { id: target.id }, data: { ...(body.data.staff !== undefined ? { isStaff: body.data.staff } : {}), ...(body.data.earlySupporter !== undefined ? { isEarlySupporter: body.data.earlySupporter } : {}) }, select: { id: true, isStaff: true, isEarlySupporter: true } });
-    response.json({ user: { ...updated, isFounder: isOwner(updated.id, target.username) } });
+    response.json({ user: { ...updated, isFounder: isOwner(updated.id, null) } });
   } catch (error) { next(error); }
 });
 

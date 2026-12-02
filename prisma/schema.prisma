@@ -43,6 +43,8 @@ model User {
   avatarUrl    String?        @db.VarChar(2048)
   bannerUrl    String?        @db.VarChar(2048)
   profileVisibility String   @default("EVERYONE")
+  isStaff      Boolean        @default(false)
+  isEarlySupporter Boolean    @default(false)
   email        String         @unique
   passwordHash String?
   supabaseId   String?        @unique

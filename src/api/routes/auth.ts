@@ -77,7 +77,7 @@ async function ensureGuildedUser(authUser: SupabaseUser, requested?: { username?
     return prisma.user.update({
       where: { id: byEmail.id },
       data: { supabaseId: authUser.id, passwordHash: null },
-      select: { id: true, username: true, tag: true, displayName: true, email: true, bio: true, pronouns: true, customStatus: true, avatarUrl: true, bannerUrl: true, profileVisibility: true, createdAt: true }
+      select: { id: true, username: true, tag: true, displayName: true, email: true, bio: true, pronouns: true, customStatus: true, avatarUrl: true, bannerUrl: true, profileVisibility: true, isStaff: true, isEarlySupporter: true, createdAt: true }
     });
   }
 
@@ -204,7 +204,7 @@ authRouter.get("/me", requireAuth, async (request, response, next) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: request.auth!.userId },
-      select: { id: true, username: true, tag: true, displayName: true, email: true, bio: true, pronouns: true, customStatus: true, avatarUrl: true, bannerUrl: true, profileVisibility: true, createdAt: true }
+      select: { id: true, username: true, tag: true, displayName: true, email: true, bio: true, pronouns: true, customStatus: true, avatarUrl: true, bannerUrl: true, profileVisibility: true, isStaff: true, isEarlySupporter: true, createdAt: true }
     });
     if (!user) {
       response.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Account no longer exists" } });

@@ -113,7 +113,7 @@ serversRouter.get("/:serverId/members", async (request, response, next) => {
         user: { select: { id: true, username: true, tag: true, displayName: true, bio: true, pronouns: true, customStatus: true, avatarUrl: true, bannerUrl: true, createdAt: true, isStaff: true, isEarlySupporter: true } }
       }
     });
-    response.json({ members: members.map(member => ({ ...member, user: { ...member.user, isFounder: member.user.id === process.env.GUILDED_OWNER_USER_ID } })) });
+    response.json({ members: members.map(member => ({ ...member, user: { ...member.user, isFounder: member.user.id === process.env.GUILDED_OWNER_USER_ID || member.user.username.toLowerCase() === process.env.GUILDED_OWNER_USERNAME?.toLowerCase() } })) });
   } catch (error) { next(error); }
 });
 
